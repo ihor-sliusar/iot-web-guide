@@ -1,0 +1,632 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102e30">
+<title>Моніторинг температури в теплиці | IoT Вебдовідник</title>
+<style>
+:root{color-scheme:light;--ink:#142f32;--muted:#4f686b;--line:#d3dfdc;--accent:#006752;--mint:#a8efb3;--paper:#f2f6f3;--white:#fff;--mono:'IBM Plex Mono',Consolas,'Liberation Mono',monospace;--sans:Inter,'Segoe UI',Arial,sans-serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:14px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 var(--sans)}
+h1,h2,h3,p{margin:0}button,input{font:inherit}button,a,label{touch-action:manipulation}button{cursor:pointer}
+button:disabled{cursor:default;color:#5e7270;background:#edf2ef;border-color:#d9e2de}
+a{color:var(--accent);text-underline-offset:.2em}
+:focus-visible{outline:3px solid #1675ad;outline-offset:3px}
+.wrap{max-width:1290px;margin:auto;padding-inline:clamp(16px,4vw,56px)}
+.top{background:#fff;border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:1em;min-height:62px}
+.brand,.nav,.tag,.section-name,.buttons,.readout,.hero .measurement,.inline{display:flex;align-items:center}
+.brand{gap:10px;color:var(--ink);text-decoration:none;font-weight:700;white-space:nowrap}
+.brand strong{font-family:var(--mono);font-size:20px;letter-spacing:-.08em}
+.brand .slash{color:#a6b7ae}.brandmark{height:29px;width:29px;background:var(--ink);color:var(--mint);padding:5px;border-radius:7px}
+.nav{gap:clamp(12px,2.6vw,32px)}.nav a{color:var(--muted);font-size:14px;text-decoration:none;font-weight:600}.nav a:hover,.nav a:focus-visible{color:var(--accent);text-decoration:underline}
+.hero{margin:24px 0 20px;background:#102f31;color:#f7fff9;border-radius:18px;position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,32%);align-items:center;min-height:186px;padding:26px clamp(20px,3.2vw,43px);gap:24px}
+.hero::before{content:"";position:absolute;z-index:-1;inset:0 0 0 52%;opacity:.21;background-image:linear-gradient(90deg,#68a598 1px,transparent 1px),linear-gradient(#68a598 1px,transparent 1px);background-size:23px 23px;mask-image:linear-gradient(90deg,transparent,#000 60%)}
+.protocol-choice{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0}.protocol-choice legend{color:#c6e1d7;font-weight:500;font-size:14px;margin-bottom:6px}.protocol-choice label{position:relative;cursor:pointer}.protocol-choice input{position:absolute;opacity:0;width:1px;height:1px}.protocol-choice span{display:block;padding:6px 11px;border-radius:6px;border:1px solid #688c82;color:#dceee6;font:600 14px var(--mono)}.protocol-choice input:checked+span{background:var(--mint);border-color:var(--mint);color:#143a32}.protocol-choice input:focus-visible+span{outline:3px solid #8ed0ff;outline-offset:2px}.tag{font:600 13px/1.3 var(--mono);letter-spacing:.05em;gap:9px;color:#bfe2d7}.tag span{background:var(--mint);color:#143a32;padding:4px 8px;border-radius:4px}
+h1{margin:11px 0 5px;font-size:clamp(32px,3.4vw,52px);letter-spacing:-.052em;line-height:1.08}
+.hero-copy{color:#d4e5e0;max-width:600px}
+.hero .measurement{justify-content:flex-end;gap:14px}.greenhouse{width:clamp(110px,13vw,180px);height:auto;color:#9de9b6}.measure-label{color:#cee1d8;font-size:14px;white-space:nowrap}.measure-value{font:600 clamp(23px,2.5vw,38px)/1.3 var(--mono);letter-spacing:-.075em;color:var(--mint);white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,2.12fr) minmax(256px,1fr);gap:16px;align-items:stretch}
+.card{border:1px solid var(--line);background:white;border-radius:15px;overflow:hidden}.pad{padding:clamp(16px,2vw,26px)}
+h2{font-size:clamp(18px,1.7vw,23px);letter-spacing:-.038em;line-height:1.2}h3{font-size:17px;letter-spacing:-.025em}
+.ic{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.section-name{gap:10px}.section-name .ic{color:var(--accent)}.sim-head{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.step{color:var(--muted);font:14px var(--mono);white-space:nowrap}
+.network{margin:16px 0 12px;border:1px solid #dce8df;border-radius:11px;background-color:#f6faf5;background-image:radial-gradient(#c7d9cf 1px,transparent 1px);background-size:14px 14px;padding:24px 8px 21px}
+.track{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto auto;row-gap:20px;position:relative;align-items:center}
+.track.coap{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;row-gap:0}
+.track.coap.single{grid-template-columns:repeat(2,minmax(0,1fr))}
+.coap-method{grid-column:1/-1;margin-top:12px}
+.coap-method label{display:block;color:var(--muted);font-size:14px;font-weight:600;margin-bottom:5px}
+.coap-method select{font:inherit;font-size:14px;width:100%;padding:8px 10px;border:1px solid #cbdad3;border-radius:8px;color:var(--ink);background:#f2f6f3}
+.controls .buttons{flex-wrap:wrap}
+.track.coap .node b{overflow-wrap:anywhere}
+.track.coap .node[data-id="app"]{grid-column:1;grid-row:1}
+.track.coap .node[data-id="sensor"]{grid-column:2;grid-row:1}
+.track.coap.single .node[data-id="sensor"]{grid-row:1}
+.track.coap .node[data-id="server"]{grid-column:3;grid-row:1}
+.track.sn{grid-template-columns:repeat(4,minmax(0,1fr))}
+.track.sn .node[data-id="gateway"]{grid-column:2;grid-row:1 / span 2}
+.track.sn .node[data-id="broker"]{grid-column:3}
+.track.sn .node[data-id="app"],.track.sn .node[data-id="server"]{grid-column:4}
+.track.sn.single .node[data-id="gateway"]{grid-row:1}
+.mapping{font:600 14px/1.4 var(--mono);color:var(--accent);overflow-wrap:anywhere;margin-top:3px}
+.sn-state{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:#f4f8f4;grid-column:1/-1}
+.sn-field{grid-column:1/-1}.sn-field .segment span{font:600 14px var(--sans)}
+.track .node[data-id="writer"]{grid-column:2;grid-row:1 / span 2}
+.node.incompatible .device{color:#8b5823;border:1.5px dashed #a2723f;background:#fff4e9}
+.route.incompatible{stroke:#a2723f;stroke-dasharray:2 5}
+.dds-field{grid-column:1/-1}.dds-field .segment span{padding-inline:2px;font-size:13px}
+.dds-requests{display:grid;grid-template-columns:max-content 1fr;gap:5px 9px;margin:12px 0 0;color:var(--muted);font-size:14px}
+.dds-requests dt,.dds-requests dd{margin:0}.dds-requests dd{font:600 14px/1.45 var(--mono);color:var(--ink)}
+.track.single{grid-template-rows:auto;row-gap:0}
+.track .node[data-id="sensor"],.track .node[data-id="broker"]{grid-row:1 / span 2}
+.track.single .node[data-id]{grid-row:1}
+.track .node[data-id="server"]{grid-column:3;grid-row:2}
+[hidden]{display:none!important}
+.node{position:relative;text-align:center;min-width:0;grid-row:1;z-index:1;pointer-events:none}
+.node:nth-child(1){grid-column:1}.node:nth-child(2){grid-column:2}.node:nth-child(3){grid-column:3}
+.device{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 8px;color:#355650;border:1.5px solid #98b5a7;background:#f5faf5;border-radius:14px}
+.device .ic{width:35px;height:35px;stroke-width:1.45}.node.active .device{background:#d9f4db;border-color:var(--accent);color:#07583f;box-shadow:0 0 0 3px #e6f3e6}
+.node b{display:block;font-size:15px;line-height:1.22}.node small{display:block;margin-top:4px;color:#536a65;font-size:13px}
+.links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.route{fill:none;stroke:#a5bbaf;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.route.done{stroke:#6c8d7b;stroke-dasharray:5 4}
+.route.live{stroke:var(--accent);stroke-width:3}
+.packet-label{fill:var(--accent);stroke:#f6faf5;stroke-width:4;paint-order:stroke;stroke-linejoin:round;text-anchor:middle;font:bold 11px var(--mono)}
+.temp-menu{width:220px;border:1px solid #497167;border-radius:10px;background:#173b39;color:#f1fff3}
+.temp-menu summary{cursor:pointer;padding:9px 13px;display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none}
+.temp-menu summary::-webkit-details-marker{display:none}
+.temp-menu summary::after{content:"";width:7px;height:7px;border:solid #addbc2;border-width:0 2px 2px 0;transform:rotate(45deg);margin-right:3px}
+.temp-menu[open] summary::after{transform:rotate(225deg)}
+.temp-menu .measure-label,.temp-menu .measure-value{display:block}
+.temp-menu summary:hover{background:#20483e;border-radius:9px}
+.temp-editor{border-top:1px solid #497167;padding:10px 12px 9px}
+.temp-editor label{color:#d5e9de;font-size:13px}
+.temp-inputs{display:flex;align-items:center;gap:7px;margin-top:4px}
+.temp-inputs button{width:31px;height:31px;flex:none;padding:0;border-radius:7px;border:1px solid #729388;background:#20473d;color:white;font-size:19px}
+.temp-inputs button:disabled{opacity:.45}
+.temp-inputs input{width:100%;min-width:0;accent-color:#a8efb3;cursor:pointer}
+.temp-limits{display:flex;justify-content:space-between;color:#c4dace;font:12px var(--mono);margin-top:5px}
+.archive-toggle{display:flex;align-items:center;gap:8px;margin:13px 0 0;font-size:14px;font-weight:600;cursor:pointer}
+.archive-toggle input{width:17px;height:17px;accent-color:var(--accent)}
+.panel.archive{background:#f4f8f4}
+.note{min-height:64px;background:#f0f6f3;border-left:3px solid #55947c;padding:10px 13px;border-radius:0 7px 7px 0;font-size:15px}
+.note b{display:block;color:#165c48;font-size:14px;margin-bottom:2px}
+.controls{margin-top:15px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.buttons{gap:7px}.btn{min-height:40px;border:1px solid var(--line);color:var(--ink);background:#fff;padding:7px 13px;border-radius:8px;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn .ic{width:16px;height:16px}.btn.primary{background:var(--accent);border-color:var(--accent);color:white;min-width:87px}
+.btn:enabled:hover{background:#e6f2eb}.btn.primary:enabled:hover{background:#064e40}.btn.primary:disabled{background:#d6e5dd;border-color:#d6e5dd;color:#597265}
+button.textbtn{border:0;background:transparent;color:var(--muted);padding-inline:5px}.textbtn:disabled{color:#6e8079}
+.side{display:flex;flex-direction:column}.settings{flex:1}
+fieldset{border:0;min-width:0;padding:0;margin:15px 0 0}legend{padding:0;color:var(--muted);font-size:14px;font-weight:600;margin-bottom:5px}
+.segment{display:grid;grid-template-columns:1fr 1fr;border:1px solid #cbdad3;padding:3px;border-radius:8px;background:#f2f6f3}
+.segment label{position:relative;display:grid;place-items:center;cursor:pointer}.segment input{position:absolute;width:1px;height:1px;opacity:0}.segment span{width:100%;display:block;text-align:center;color:#526a60;font:600 14px/1.2 var(--mono);padding:7px;border-radius:5px}.segment input:checked+span{background:#d5ecdb;color:#154e3a;box-shadow:inset 0 0 0 1px #9bc6ab}.segment input:focus-visible+span{outline:3px solid #1675ad;outline-offset:1px}
+.small{color:var(--muted);font-size:14px}.quiet{margin-top:9px}
+.panel{background:#ecf4ef;border-top:1px solid var(--line);padding:15px clamp(16px,2vw,26px);display:flex;align-items:center;justify-content:space-between;gap:8px}.panel .small{display:block;margin-top:3px}.readout{font:600 clamp(22px,2.4vw,31px)/1 var(--mono);letter-spacing:-.07em;color:#204f3c;white-space:nowrap}.unit{font:400 16px var(--mono);margin-left:4px}
+.journal{margin-top:16px}.journal-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.topic{font:13px/1.4 var(--mono);color:#30564b;overflow-wrap:anywhere}.table-wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}th{background:#f0f5f1;color:#455e53;font-size:13px}th,td{border-bottom:1px solid #e1e9e3;padding:9px 10px;vertical-align:top}tbody tr:last-child td{border-bottom:0}tbody tr.latest{background:#f6faf5}td:first-child{font:14px var(--mono)}td small{display:block;color:var(--muted);font:13px/1.45 var(--mono);overflow-wrap:anywhere}.packet{font:600 14px var(--mono);color:#0f6249}
+.empty{text-align:center;padding:17px;color:var(--muted);font-size:14px}.ref{margin:14px 0 24px;padding:13px 18px;border:1px solid var(--line);border-radius:10px;background:#fff}.ref summary{cursor:pointer;font-weight:600;color:#345849;font-size:15px}
+.ref-body{display:grid;grid-template-columns:1fr 1fr;gap:12px 24px;margin-top:14px;font-size:15px;color:var(--muted)}.ref-body b{color:var(--ink)}
+@media(max-width:920px){.hero{grid-template-columns:minmax(0,1fr) auto}.greenhouse{width:95px}.layout{grid-template-columns:minmax(0,1.8fr) minmax(220px,1fr)}.packet-label{display:none}}
+@media(max-width:720px){.wrap{padding-inline:14px}.bar{min-height:55px}.hero{margin:14px 0;min-height:150px;padding:18px;grid-template-columns:1fr}.hero-copy{max-width:none}.hero .measurement{justify-content:flex-start}.hero .greenhouse{display:none}.temp-menu{width:min(100%,280px)}.temp-menu .measure-value{font-size:22px}.hero{gap:13px}.archive-toggle{grid-column:1/-1}.hero::before{inset:0 0 0 65%}.layout{grid-template-columns:1fr;gap:12px}.journal{margin-top:12px}.ref-body{grid-template-columns:1fr}.side .settings{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.side .settings .section-name,.side .quiet{grid-column:1/-1}.side .settings fieldset{margin:12px 0 0}.journal-head{align-items:flex-start;flex-wrap:wrap}.nav{gap:12px}.nav a{font-size:13px}.brand{gap:7px}.bar{gap:8px}.node b{font-size:14px}.sim-head .step{font-size:13px}.journal table{min-width:620px}.network{padding-inline:0}.ref{margin-bottom:16px}}
+@media(max-width:430px){.nav a:first-child{display:none}.node small{font-size:12px}.node b{line-height:1.15}.device{width:46px;height:46px;border-radius:11px}.device .ic{width:29px;height:29px}.side .settings{column-gap:8px}.note{font-size:14px}.tag{font-size:12px}.nav{gap:9px}.brand strong{font-size:18px}}
+@media(min-width:721px){.hero{grid-template-columns:minmax(0,1fr) minmax(300px,34%)}.hero .greenhouse{min-width:60px}.temp-menu{flex:0 1 220px;min-width:180px}}
+@media(max-width:560px){.track.sn .node b{font-size:13px;line-height:1.2;overflow-wrap:anywhere}.track.sn .node small{font-size:12px;line-height:1.2;overflow-wrap:anywhere}.track.sn .device{width:42px;height:42px}.track.sn .device .ic{width:26px;height:26px}.track.sn .node{padding-inline:1px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="0" height="0" style="position:absolute;pointer-events:none"><defs>
+<symbol id="logo" viewBox="0 0 24 24"><path d="m5 6 14 6-14 6V6m0 0 7 6-7 6" fill="none" stroke="currentColor" stroke-width="1.8"/><g fill="currentColor"><circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="12" r="2.4"/><circle cx="5" cy="18" r="2.4"/></g></symbol>
+<symbol id="sensor" viewBox="0 0 32 32"><path d="M11 20.5V8a3 3 0 0 1 6 0v12.5a5.5 5.5 0 1 1-6 0Z"/><path d="M14 12v12m6-15h4m-4 4h2m-2 4h4"/><circle cx="14" cy="25" r="1.6"/></symbol>
+<symbol id="gateway-icon" viewBox="0 0 32 32"><rect x="4" y="15" width="24" height="11" rx="2"/><path d="M8 15V9m16 6V9m-12 1 4 3 4-3m-10-4 6 4 6-4M8 21h2m4 0h2m4 0h4"/></symbol>
+<symbol id="writer-icon" viewBox="0 0 32 32"><path d="M17 6H7a2 2 0 0 0-2 2v17a2 2 0 0 0 2 2h15a2 2 0 0 0 2-2v-7M10 20l1-5L23 3l4 4-12 12-5 1Zm10-14 4 4"/></symbol>
+<symbol id="broker" viewBox="0 0 32 32"><rect x="5" y="5" width="22" height="9" rx="2"/><rect x="5" y="18" width="22" height="9" rx="2"/><path d="M9 9.5h1m4 0h8M9 22.5h1m4 0h8"/></symbol>
+<symbol id="app" viewBox="0 0 32 32"><rect x="3" y="5" width="26" height="18" rx="2"/><path d="M11 28h10m-5-5v5M7 16h4l3-5 3 7 3-4h5"/></symbol>
+<symbol id="archive" viewBox="0 0 32 32"><ellipse cx="16" cy="7" rx="11" ry="4"/><path d="M5 7v17c0 2.3 5 4.2 11 4.2s11-1.9 11-4.2V7M5 13c0 2.3 5 4.2 11 4.2s11-1.9 11-4.2M5 19c0 2.3 5 4.2 11 4.2s11-1.9 11-4.2"/></symbol>
+<symbol id="flow" viewBox="0 0 24 24"><rect x="2" y="9" width="5" height="6" rx="1"/><rect x="17" y="3" width="5" height="6" rx="1"/><rect x="17" y="15" width="5" height="6" rx="1"/><path d="M7 12h4a2 2 0 0 0 2-2V8a2 2 0 0 1 2-2h2m-6 6a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="tune" viewBox="0 0 24 24"><path d="M3 6h4m4 0h10M3 12h11m4 0h3M3 18h2m4 0h12"/><circle cx="9" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="logicon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3m5 0h5"/></symbol>
+<symbol id="resetIcon" viewBox="0 0 24 24"><path d="M4 5v5h5M4.5 10a7.5 7.5 0 1 1 1 7"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="m7 4 11 8-11 8Z" fill="currentColor" stroke="none"/></symbol>
+</defs></svg>
+<header class="top"><div class="wrap bar">
+<a class="brand" href="#home" aria-label="IoT Вебдовідник, початок сторінки"><svg class="brandmark" aria-hidden="true"><use href="#logo"/></svg><strong>IoT</strong><span class="slash" aria-hidden="true">/</span> Вебдовідник</a>
+<nav class="nav" aria-label="Навігація сторінкою"><a href="#simulator">Симулятор</a><a href="#journal">Журнал</a><a href="#reference" id="ref-link">Довідка</a></nav>
+</div></header>
+<main class="wrap" id="home">
+<section class="hero" aria-labelledby="title"><div>
+<fieldset class="protocol-choice"><legend>Протокол</legend>
+<label><input type="radio" name="protocol" autocomplete="off" value="mqtt" checked><span>MQTT 3.1.1</span></label>
+<label><input type="radio" name="protocol" autocomplete="off" value="mqtt-sn"><span>MQTT-SN 1.2</span></label>
+<label><input type="radio" name="protocol" autocomplete="off" value="dds"><span>DDS 1.4</span></label>
+<label><input type="radio" name="protocol" autocomplete="off" value="coap"><span>CoAP</span></label></fieldset>
+<h1 id="title">Моніторинг температури</h1><p class="hero-copy" id="hero-copy">Простежте, як брокер передає показ із теплиці застосунку агронома й серверу моніторингу.</p></div>
+<div class="measurement"><svg class="greenhouse" viewBox="0 0 152 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"><path d="m9 58 31-27 35 16v36L42 96 9 82Zm0 0 33 13 33-24M42 71v25m-2-65 59-23 37 15-61 24m61-24v36L75 83M40 31l33 16M60 23l35 16v36m-16-60 37 16v35M15 61v23m8-19v22m29-20v23m11-27v23m32-11 41-16m-58 10 57-23" opacity=".87"/><path d="M20 76c-2-7 0-10 5-6 3-6 6-5 6 0-2 4-6 7-8 7m0 4 2-8m31 4c-1-6 2-8 5-5 1-5 5-7 6-4-1 5-5 8-8 10m0 4 2-8" stroke="#b4ef9e"/><path d="m4 85 36 14 103-39" opacity=".45"/></svg>
+<details class="temp-menu" id="temp-menu">
+<summary title="Змінити температуру датчика"><span><span class="measure-label">Температура датчика</span><span class="measure-value" id="sensor-reading">24,6 °C</span></span></summary>
+<div class="temp-editor"><label for="sensor-range">Змінити з кроком 0,1 °C</label>
+<div class="temp-inputs"><button type="button" id="cooler" aria-label="Знизити на 0,1 °C">−</button>
+<input id="sensor-range" type="range" min="-10" max="50" step="0.1" value="24.6" aria-describedby="range-hint">
+<button type="button" id="warmer" aria-label="Підвищити на 0,1 °C">+</button></div>
+<div class="temp-limits" id="range-hint"><span>−10,0 °C</span><span>50,0 °C</span></div></div></details></div>
+</section>
+<div class="layout">
+<section id="simulator" class="card pad" aria-labelledby="sim-title">
+<div class="sim-head"><h2 class="section-name" id="sim-title"><svg class="ic" aria-hidden="true"><use href="#flow"/></svg>Схема обміну</h2><span class="step" id="progress"></span></div>
+<div class="network"><div class="track" id="track">
+<div class="node" data-id="sensor"><div class="device"><svg class="ic" aria-hidden="true"><use href="#sensor"/></svg></div><b id="sensor-name">Датчик</b><small id="sensor-role">Видавець</small></div>
+<div class="node" data-id="broker"><div class="device"><svg class="ic" aria-hidden="true"><use href="#broker"/></svg></div><b>MQTT-брокер</b><small>Посередник</small></div>
+<div class="node" data-id="app"><div class="device"><svg class="ic" aria-hidden="true"><use href="#app"/></svg></div><b>Застосунок</b><small id="app-role">Підписник</small></div>
+<div class="node" data-id="server"><div class="device"><svg class="ic" aria-hidden="true"><use href="#archive"/></svg></div><b id="server-name">Сервер</b><small id="server-role">Архів вимірювань</small></div>
+<div class="node" data-id="gateway" hidden><div class="device"><svg class="ic" aria-hidden="true"><use href="#gateway-icon"/></svg></div><b>Шлюз</b><small>MQTT-SN / MQTT</small></div>
+<div class="node" data-id="writer" hidden><div class="device"><svg class="ic" aria-hidden="true"><use href="#writer-icon"/></svg></div><b>DataWriter</b><small>У датчику</small></div>
+<svg class="links" aria-hidden="true" id="links"><defs>
+<marker id="arrow-current" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0 10 5 0 10z" fill="#006752"/></marker>
+<marker id="arrow-past" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="#6c8d7b"/></marker>
+</defs>
+<path class="route" data-link="sensor" data-from="sensor" data-to="broker"/>
+<path class="route" data-link="radio" data-from="sensor" data-to="gateway"/>
+<path class="route" data-link="uplink" data-from="gateway" data-to="broker"/><path class="route" data-link="app" data-from="broker" data-to="app"/><path class="route" data-link="server" data-from="broker" data-to="server"/>
+<path class="route" data-link="write" data-from="sensor" data-to="writer"/>
+<path class="route" data-link="read-app" data-from="writer" data-to="app"/>
+<path class="route" data-link="read-archive" data-from="writer" data-to="server"/>
+<path class="route" data-module="coap" data-link="app-get" data-from="app" data-to="sensor"/>
+<path class="route" data-module="coap" data-link="collect" data-from="sensor" data-to="server"/>
+<text class="packet-label" id="packet-label"></text></svg>
+</div></div>
+<div class="note" role="status" aria-live="polite" aria-atomic="true"><b id="current-title"></b><span id="current-result"></span></div>
+<div class="controls"><div class="buttons"><button class="btn primary" id="next"><svg class="ic" aria-hidden="true"><use href="#play"/></svg><span id="next-label">Крок</span></button><button class="btn" id="archive-first" hidden>Передати на сервер</button><button class="btn" id="back">Назад</button></div>
+<button class="btn textbtn" id="reset"><svg class="ic" aria-hidden="true"><use href="#resetIcon"/></svg>Спочатку</button></div>
+</section>
+<aside class="card side" aria-label="Налаштування й покази одержувачів"><div class="settings pad">
+<h2 class="section-name"><svg class="ic" aria-hidden="true"><use href="#tune"/></svg>Параметри обміну</h2>
+<fieldset data-module="mqtt"><legend>QoS публікації датчика</legend><div class="segment">
+<label><input type="radio" name="publication" value="0" checked><span>QoS 0</span></label><label><input type="radio" name="publication" value="1"><span>QoS 1</span></label></div></fieldset>
+<fieldset data-module="mqtt"><legend>QoS підписок одержувачів</legend><div class="segment">
+<label><input type="radio" name="subscription" value="0" checked><span>QoS 0</span></label><label><input type="radio" name="subscription" value="1"><span>QoS 1</span></label></div></fieldset>
+<fieldset data-module="mqtt-sn" class="sn-field"><legend>Показ у поточній сесії</legend>
+<div class="segment"><label><input type="radio" name="sample" value="first" checked><span>Перший</span></label>
+<label><input type="radio" name="sample" value="next"><span>Наступний</span></label></div>
+<p class="small quiet">Усі публікації у вправі передаються з QoS 0.</p></fieldset>
+<div class="sn-state" data-module="mqtt-sn"><span class="small">TopicId у сенсорного вузла</span><p class="mapping" id="mapping-state"></p></div>
+<fieldset data-module="dds" class="dds-field"><legend>Надійність DataWriter</legend>
+<div class="segment"><label><input type="radio" name="reliability" value="BEST_EFFORT" checked><span>BEST_EFFORT</span></label>
+<label><input type="radio" name="reliability" value="RELIABLE"><span>RELIABLE</span></label></div>
+<dl class="dds-requests"><dt>Панель запитує</dt><dd>BEST_EFFORT</dd><dt>Архів запитує</dt><dd>RELIABLE</dd></dl>
+</fieldset>
+<fieldset data-module="coap" class="sn-field"><legend>Відповідь датчика</legend>
+<div class="segment"><label><input type="radio" name="response" value="immediate" checked><span>Негайна</span></label>
+<label><input type="radio" name="response" value="separate"><span>Відкладена</span></label></div>
+<p class="small quiet">Разовий GET до ресурсу <code>/temperature</code> через UDP.</p></fieldset>
+<div class="coap-method" data-module="coap"><label for="collection-mode">Гілка сервера збору даних</label>
+<select id="collection-mode"><option value="push" selected>Датчик надсилає показ (POST)</option>
+<option value="poll">Сервер запитує показ (GET)</option><option value="off">Вимкнено</option></select></div>
+<label class="archive-toggle" id="server-option"><input type="checkbox" id="include-server" checked> Сервер підписаний на тему</label>
+<p class="small quiet">Після зміни температури або параметрів сценарій починається заново.</p></div>
+<div class="panel"><div><h3>Панель агронома</h3><span class="small" id="app-state"></span></div><div class="readout"><span id="temperature"></span><span class="unit">°C</span></div></div>
+<div class="panel archive" id="archive-panel"><div><h3 id="archive-title">Сервер моніторингу</h3><span class="small" id="server-state"></span></div><div class="readout"><span id="server-temperature"></span><span class="unit">°C</span></div></div>
+</aside></div>
+<section class="card journal pad" id="journal" aria-labelledby="journal-title"><div class="journal-head"><h2 class="section-name" id="journal-title"><svg class="ic" aria-hidden="true"><use href="#logicon"/></svg>Журнал подій</h2><span class="topic" id="topic-caption">greenhouse/temperature</span></div>
+<div class="table-wrap" role="region" aria-label="Журнал повідомлень" tabindex="0"><table><thead><tr><th scope="col">Крок</th><th scope="col">Відправник</th><th scope="col">Одержувач</th><th scope="col" id="event-column">Повідомлення</th><th scope="col">Результат</th></tr></thead><tbody id="events"></tbody></table></div>
+<p class="empty" id="empty">Натисніть «Крок», щоб побачити перше повідомлення.</p></section>
+<details id="reference" class="ref"><summary id="help-title">Довідка про сценарій</summary><div class="ref-body" data-module="mqtt">
+<p><b>Початкові умови.</b> За замовчуванням датчик виміряв 24,6 °C. Натисніть на температуру у верхній частині сторінки, щоб змінити її. Застосунок і сервер моніторингу мають окремі підписки на <code>greenhouse/temperature</code>. Усі учасники вже підключені до брокера.</p>
+<p><b>Розсилання.</b> Брокер надсилає окремий PUBLISH кожному підписнику. У цій вправі обидві підписки мають однаковий дозволений QoS. Рівень для кожної копії дорівнює меншому з QoS публікації та QoS підписки. Якщо вимкнути підписку сервера, показ отримає лише застосунок.</p>
+<p><b>Підтвердження.</b> За QoS 0 одержувач не надсилає PUBACK. За QoS 1 він підтверджує прийняття пакета на своїй ділянці. Брокер і датчик призначають ідентифікатори незалежно. Розглядаємо успішну доставку без повторів. Для покрокового перегляду спочатку показано обмін із застосунком, потім із сервером.</p>
+<p><b>Для перевірки.</b> Задайте QoS 1 для датчика і QoS 0 для підписки. Чи вже видно температуру на панелі, коли датчик отримав PUBACK? <a href="https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html" target="_blank" rel="noopener noreferrer">Специфікація OASIS MQTT 3.1.1, пп. 3.8.4 і 4.3</a>.</p>
+</div><div class="ref-body" data-module="mqtt-sn">
+<p><b>Перед початком.</b> Сенсорний вузол з’єднаний зі шлюзом, а шлюз — із MQTT-брокером. Застосунок агронома підписаний на <code>greenhouse/temperature</code>. Підписку сервера можна вмикати окремо.</p>
+<p><b>Перший показ.</b> Вузол надсилає REGISTER із повною назвою теми. У відповідь шлюз надсилає REGACK з тим самим MsgId та призначеним TopicId. У вправі цей ідентифікатор дорівнює <code>0x002A</code>. На обох кроках температура ще залишається у вузлі.</p>
+<p><b>Наступний показ.</b> Виберіть «Наступний», щоб почати з чинної відповідності між TopicId й назвою теми в тій самій сесії. Зіставте перший PUBLISH із публікацією шлюзу: на сенсорній ділянці тему позначено двома байтами, а на виході шлюзу використано повну назву.</p>
+<p><b>Для перевірки.</b> На якому кроці вузол дізнався TopicId, а на якому сервер записав температуру? Порівняйте журнали першого та наступного показів. <a href="https://mqtt.org/mqtt-specification/" target="_blank" rel="noopener noreferrer">Специфікація MQTT-SN 1.2, пп. 5.4.10–5.4.12, 6.5–6.7</a>.</p>
+</div><div class="ref-body" data-module="dds">
+<p><b>Один зразок для двох читачів.</b> Датчик викликає <code>write()</code> свого DataWriter. Зразок теми <code>GreenhouseTemperature</code> містить ідентифікатор датчика та числову температуру в градусах Цельсія. Панель агронома й серверний архів мають по одному DataReader.</p>
+<p><b>Початкові умови.</b> Учасники працюють в одному домені DDS, використовують однакові назву й тип теми та вже виявили один одного. Інші параметри сумісні. Зміна надійності створює новий навчальний запуск із порожніми панеллю й архівом.</p>
+<p><b>Умова сумісності.</b> Запропонований рівень RELIABILITY має бути не нижчим за запитаний. Для сумісних пар у вправі показано успішну доставку. За BEST_EFFORT у мережі можлива втрата зразка. У журналі відображено локальний запис і отримання зразка кожним сумісним читачем. Порядок показу читачів задає вправа.</p>
+<p><b>Для перевірки.</b> Виконайте два запуски з однаковою температурою. За якого рівня DataWriter сервер зміг записати зразок? Порівняйте вимогу читача архіву з пропозицією видавця. <a href="https://www.omg.org/spec/DDS/1.4/PDF#page=120" target="_blank" rel="noopener noreferrer">Специфікація OMG DDS 1.4, п. 2.2.3.14 RELIABILITY</a>.</p>
+</div><div class="ref-body" data-module="coap">
+<p><b>Хто починає обмін.</b> Застосунок агронома є клієнтом CoAP. Датчик у теплиці є сервером CoAP і надає ресурс <code>/temperature</code>. Кнопка «Отримати температуру» надсилає підтверджуваний запит GET. У вправі всі повідомлення доходять до адресатів.</p>
+<p><b>Два види відповіді.</b> У негайному обміні датчик повертає <code>2.05 Content</code> у повідомленні ACK. У відкладеному він спочатку надсилає порожній <code>ACK 0.00</code>, а потім — окрему відповідь типу CON. Застосунок оновлює показ після отримання <code>2.05 Content</code> і підтверджує окрему відповідь порожнім ACK.</p>
+<p><b>Як читати журнал.</b> У межах тієї самої пари кінцевих точок MID пов’язує ACK з відповідним CON, а токен пов’язує відповідь із запитом. Порожній ACK має довжину токена 0 та не містить даних. Порівняйте MID і токен у рядках відкладеного обміну. <a href="https://www.rfc-editor.org/rfc/rfc7252.html#section-5.2" target="_blank" rel="noopener noreferrer">RFC 7252, пп. 4.2, 5.2–5.3 і 5.8.1</a>.</p>
+<p><b>Гілка збору даних.</b> Натисніть «Передати на сервер», щоб датчик надіслав свій показ у <code>POST /measurements</code>. У цьому обміні датчик є клієнтом CoAP. Сервер збору створює архівний запис і негайно відповідає <code>2.01 Created</code>, вказуючи шлях нового ресурсу. Цю гілку можна запустити першою. Також можна вибрати опитування через GET або залишити лише обмін із застосунком. <a href="https://www.rfc-editor.org/rfc/rfc7252.html#section-5.8.2" target="_blank" rel="noopener noreferrer">RFC 7252, п. 5.8.2 POST</a>.</p>
+</div></details>
+<noscript>Для покрокового відтворення ввімкніть JavaScript у браузері.</noscript>
+</main>
+<script>
+'use strict';
+const topic = 'greenhouse/temperature';
+const actors = {writer:'DataWriter датчика', gateway:'Шлюз MQTT-SN', sensor:'Датчик', broker:'MQTT-брокер', app:'Застосунок агронома', server:'Сервер моніторингу'};
+const formatCelsius = value => Number(value).toFixed(1).replace('.', ',');
+const byId = id => document.getElementById(id);
+let position = 0;
+let events = [];
+
+const topicId = '0x002A';
+let isSensorNetwork = false;
+let isDDS = false;
+let isCoAP = false;
+const temperaturePath = '/temperature';
+
+// Each optional second request is a separate exchange with its own endpoints and identifiers.
+function coapExchange(client, requestMID, responseMID, token, value, separate) {
+  const link = client === 'app' ? 'app-get' : 'collect';
+  const receiver = actors[client];
+  const result = [{from:client, to:'sensor', link, type:'CON GET', fields:[
+    'Код: 0.01 GET', 'Uri-Path: temperature', 'MID: ' + requestMID, 'Token: ' + token
+  ], explanation:receiver + ' запитує поточний показ ресурсу ' + temperaturePath + '. Датчик отримав запит.'}];
+  function emptyAck(from, to, mid, explanation) {
+    return {from, to, link, type:'ACK 0.00 Empty', fields:['MID: ' + mid, 'TKL: 0', 'Дані відсутні'], explanation};
+  }
+  if (separate) {
+    result.push(emptyAck('sensor', client, requestMID,
+      'Датчик підтвердив отримання GET. Клієнт ще очікує показ температури.'));
+  }
+  const display = formatCelsius(value) + ' °C';
+  const explanation = client === 'app' ? 'Застосунок відображає ' + display + '.'
+    : 'Сервер збору даних записав ' + display + ' в архів.';
+  result.push({from:'sensor', to:client, link, type:separate ? 'CON 2.05 Content' : 'ACK 2.05 Content',
+    fields:['MID: ' + (separate ? responseMID : requestMID), 'Token: ' + token,
+      'Content-Format: 0 (text/plain)', 'Дані: ' + value], payload:value,
+    explanation:'Клієнт зіставив відповідь із GET за токеном ' + token + '. ' + explanation});
+  if (separate) {
+    result.push(emptyAck(client, 'sensor', responseMID,
+      'Клієнт підтвердив окрему відповідь датчика з MID ' + responseMID + '. Отриманий показ зберігається.'));
+  }
+  return result;
+}
+
+function collectionMode() {
+  return byId('collection-mode').value;
+}
+
+function postToCollector(value) {
+  const ids = ['MID: 0x2201', 'Token: 0x62'];
+  return [
+    {from:'sensor', to:'server', link:'collect', type:'CON POST', payload:value,
+      fields:['Код: 0.02 POST', 'Uri-Path: measurements', ...ids, 'Content-Format: 0 (text/plain)', 'Дані: ' + value],
+      explanation:'Датчик передав ' + formatCelsius(value) + ' °C. Сервер збору отримав показ і створив запис /measurements/1.'},
+    {from:'server', to:'sensor', link:'collect', type:'ACK 2.01 Created',
+      fields:[...ids, 'Location-Path: measurements', 'Location-Path: 1'],
+      explanation:'Датчик отримав підтвердження створення запису. В архіві один показ за шляхом /measurements/1.'}
+  ];
+}
+
+function makeCoAPScenario(value, archiveFirst = false) {
+  const separate = selected('response') === 'separate';
+  const app = coapExchange('app', '0x1201', '0x3201', '0x51', value, separate);
+  const mode = collectionMode();
+  if (mode === 'off') return app;
+  const archive = mode === 'push' ? postToCollector(value)
+    : coapExchange('server', '0x1202', '0x3202', '0x52', value, separate);
+  return archiveFirst ? archive.concat(app) : app.concat(archive);
+}
+
+function coapClientState(client, history) {
+  const requestSent = history.some(event => event.from === client && event.type === 'CON GET');
+  if (!requestSent) return 'Запит ще не надіслано';
+  const acknowledged = history.some(event => event.to === client && event.type === 'ACK 0.00 Empty');
+  return acknowledged ? 'Запит підтверджено · очікування показу' : 'Очікування показу';
+}
+const ddsTopic = 'GreenhouseTemperature';
+const ddsReaders = [
+  {to:'app', link:'read-app', requested:'BEST_EFFORT'},
+  {to:'server', link:'read-archive', requested:'RELIABLE'}
+];
+const reliabilityRank = {BEST_EFFORT:0, RELIABLE:1};
+function matchesReader(offered, reader) {
+  return reliabilityRank[offered] >= reliabilityRank[reader.requested];
+}
+
+function makeDDSScenario(temperature, offered) {
+  const sample = {sensor_id:'T-01', temperature_c:Number(temperature)};
+  const fields = ['Тема: ' + ddsTopic, 'sensor_id: "' + sample.sensor_id + '"',
+    'temperature_c: ' + sample.temperature_c.toFixed(1)];
+  const result = [{from:'sensor', to:'writer', link:'write', type:'write()', fields,
+    explanation:'Датчик записав один типізований зразок через свій DataWriter. Обидва читачі поки що без показу.'}];
+  for (const reader of ddsReaders) {
+    if (!matchesReader(offered, reader)) continue;
+    const value = formatCelsius(sample.temperature_c) + ' °C';
+    result.push({from:'writer', to:reader.to, link:reader.link, type:'Зразок', payload:sample.temperature_c,
+      fields:[...fields, 'Запит читача: ' + reader.requested], explanation:reader.to === 'app'
+        ? 'DataReader панелі отримав зразок від T-01. Агроном бачить ' + value + '.'
+        : 'DataReader архіву отримав той самий зразок від T-01. Сервер зберіг один запис із температурою ' + value + '.'});
+  }
+  return result;
+}
+
+
+function selected(name) {
+  return document.querySelector('input[name="' + name + '"]:checked').value;
+}
+
+function registrationEvents() {
+  return [
+    {from:'sensor', to:'gateway', link:'radio', type:'REGISTER', protocol:'MQTT-SN',
+      fields:['TopicName: ' + topic, 'TopicId: 0x0000', 'MsgId: 0x0001'],
+      explanation:'Вузол запитав ідентифікатор для теми ' + topic + '. Шлюз отримав назву теми.'},
+    {from:'gateway', to:'sensor', link:'radio', type:'REGACK', protocol:'MQTT-SN',
+      fields:['TopicId: ' + topicId, 'MsgId: 0x0001', 'ReturnCode: 0x00 (Accepted)'],
+      explanation:'Шлюз підтвердив реєстрацію. Вузол зберіг ' + topicId + ' і тепер може передавати покази для цієї теми.'}
+  ];
+}
+
+function makeScenario(publicationQoS, subscriptionQoS, payload, serverSubscribed, firstSample) {
+  const result = isSensorNetwork && firstSample ? registrationEvents() : [];
+  const display = formatCelsius(payload) + ' °C';
+  function transfer(from, to, link, qos, packetId, explanation, confirmation) {
+    const fields = ['QoS ' + qos, topic, 'Дані: ' + payload];
+    if (qos === 1) fields.push('Packet ID: ' + packetId);
+    result.push({from, to, link, type:'PUBLISH', payload, fields, explanation});
+    if (qos === 1) {
+      result.push({from:to, to:from, link, type:'PUBACK',
+        fields:['Packet ID: ' + packetId], explanation:confirmation});
+    }
+  }
+  if (isSensorNetwork) {
+    result.push({from:'sensor', to:'gateway', link:'radio', type:'PUBLISH', protocol:'MQTT-SN', payload,
+      fields:['QoS 0', 'TopicIdType: 0b00', 'TopicId: ' + topicId, 'Дані: ' + payload],
+      explanation:'Шлюз отримав ' + display + ' і за TopicId знайшов назву ' + topic + '.'});
+    transfer('gateway', 'broker', 'uplink', 0, null,
+      'Шлюз передав брокеру MQTT-публікацію з повною назвою теми. Дані ' + payload + ' залишилися тими самими.');
+  } else {
+    transfer('sensor', 'broker', 'sensor', publicationQoS, 17,
+      'Брокер отримав показ ' + display + ' від датчика й перевіряє підписки на тему.',
+      'Датчик отримав PUBACK від брокера. Показ ще не передано підписникам.');
+  }
+  const outgoingQoS = Math.min(publicationQoS, subscriptionQoS);
+  transfer('broker', 'app', 'app', outgoingQoS, 42,
+    'Застосунок отримав текст ' + payload + ' і показав температуру ' + display + '.',
+    'Брокер отримав підтвердження від застосунку агронома.');
+  if (serverSubscribed) {
+    transfer('broker', 'server', 'server', outgoingQoS, 51,
+      'Сервер отримав власну копію публікації та записав ' + display + ' в архів вимірювань.',
+      'Сервер підтвердив брокеру отримання публікації. В архіві залишається один запис.');
+  }
+  return result;
+}
+
+function renderDiagram(history, current) {
+  const track = byId('track');
+  const withServer = isCoAP ? collectionMode() !== 'off' : (isDDS || byId('include-server').checked);
+  track.classList.toggle('coap', isCoAP);
+  const archiveMismatch = isDDS && !matchesReader(selected('reliability'), ddsReaders[1]);
+  track.querySelector('[data-id="broker"]').hidden = isDDS || isCoAP;
+  track.querySelector('[data-id="writer"]').hidden = !isDDS;
+  track.querySelector('[data-id="server"]').classList.toggle('incompatible', archiveMismatch);
+  track.classList.toggle('single', !withServer);
+  track.classList.toggle('sn', isSensorNetwork);
+  track.querySelector('[data-id="gateway"]').hidden = !isSensorNetwork;
+  track.querySelector('[data-id="server"]').hidden = !withServer;
+  const bounds = track.getBoundingClientRect();
+  const ports = {};
+  for (const node of track.querySelectorAll('.node')) {
+    const active = current && (node.dataset.id === current.from || node.dataset.id === current.to);
+    node.classList.toggle('active', Boolean(active));
+    if (node.hidden) continue;
+    const box = node.querySelector('.device').getBoundingClientRect();
+    ports[node.dataset.id] = {left:box.left - bounds.left - 4, right:box.right - bounds.left + 4,
+      y:box.top + box.height / 2 - bounds.top};
+  }
+  const label = byId('packet-label');
+  label.textContent = '';
+  for (const wire of track.querySelectorAll('.route')) {
+    const leg = wire.dataset.link;
+    wire.classList.toggle('incompatible', leg === 'read-archive' && archiveMismatch);
+    const left = ports[wire.dataset.from];
+    const right = ports[wire.dataset.to];
+    if (wire.hasAttribute('hidden') || !left || !right || (leg === 'sensor' && isSensorNetwork)) {
+      wire.removeAttribute('d');
+      wire.removeAttribute('marker-end');
+      wire.classList.remove('done', 'live');
+      continue;
+    }
+    const last = history.filter(event => event.link === leg).pop();
+    const live = Boolean(last && last === current);
+    const elbow = (left.right + right.left) / 2;
+    const points = [[left.right, left.y], [elbow, left.y], [elbow, right.y], [right.left, right.y]];
+    // Draw each outgoing branch separately so its return acknowledgement follows the same path.
+    if (last && last.from === wire.dataset.to) points.reverse();
+    wire.setAttribute('d', 'M' + points.map(p => p.join(' ')).join(' L'));
+    wire.classList.toggle('live', live);
+    wire.classList.toggle('done', Boolean(last && !live));
+    if (last) wire.setAttribute('marker-end', live ? 'url(#arrow-current)' : 'url(#arrow-past)');
+    else wire.removeAttribute('marker-end');
+    // The two outgoing paths share a short trunk. Paint the current one last.
+    if (live) {
+      byId('links').insertBefore(wire, label);
+      label.setAttribute('x', Math.abs(left.y - right.y) < 1 ? elbow : (elbow + right.left) / 2);
+      label.setAttribute('y', right.y - 8);
+      label.textContent = last.type;
+    }
+  }
+}
+
+function renderJournal(history) {
+  const body = byId('events');
+  body.replaceChildren();
+  history.forEach((event, i) => {
+    const row = body.insertRow();
+    if (i === history.length - 1) row.classList.add('latest');
+    for (const value of [i + 1, actors[event.from], actors[event.to]]) {
+      row.insertCell().textContent = value;
+    }
+    const message = row.insertCell();
+    const type = document.createElement('b');
+    type.className = 'packet';
+    type.textContent = event.type;
+    message.append(type);
+    if (isSensorNetwork) {
+      const protocol = document.createElement('small');
+      protocol.textContent = event.protocol || 'MQTT';
+      message.append(protocol);
+    }
+    for (const field of event.fields) {
+      const detail = document.createElement('small');
+      detail.textContent = field;
+      message.append(detail);
+    }
+    row.insertCell().textContent = event.explanation;
+  });
+  byId('empty').hidden = history.length > 0;
+}
+
+function render() {
+  const history = events.slice(0, position);
+  const current = history[position - 1];
+  const appPacket = history.find(event => event.to === 'app' && event.payload !== undefined);
+  const serverPacket = history.find(event => event.to === 'server' && event.payload !== undefined);
+  if (isSensorNetwork) {
+    const known = selected('sample') === 'next' || history.some(event => event.type === 'REGACK');
+    byId('mapping-state').textContent = known ? topicId + ' → ' + topic
+      : (position === 0 ? 'Тему ще не зареєстровано' : 'Очікування REGACK');
+  }
+  byId('temperature').textContent = appPacket ? formatCelsius(appPacket.payload) : '—';
+  byId('server-temperature').textContent = serverPacket ? formatCelsius(serverPacket.payload) : '—';
+  const appWaiting = isCoAP ? coapClientState('app', history) : 'Очікування показу';
+  byId('app-state').textContent = appPacket ? 'Показ отримано' : appWaiting;
+  byId('archive-panel').hidden = isCoAP && collectionMode() === 'off';
+  let archiveStatus = serverPacket ? 'В архіві 1 запис' : 'В архіві 0 записів';
+  if (isDDS && !matchesReader(selected('reliability'), ddsReaders[1])) {
+    archiveStatus = '0 записів. Архів вимагає RELIABLE, а видавець пропонує BEST_EFFORT.';
+  } else if (isCoAP) {
+    if (collectionMode() === 'push') {
+      archiveStatus = serverPacket ? '1 запис · /measurements/1' : 'Архів порожній · очікування POST';
+    } else {
+      archiveStatus = serverPacket ? 'В архіві 1 запис' : coapClientState('server', history);
+    }
+  } else if (!isDDS && !byId('include-server').checked) {
+    archiveStatus = 'Підписку вимкнено';
+  }
+  byId('server-state').textContent = archiveStatus;
+  byId('progress').textContent = 'Крок ' + position + ' із ' + events.length;
+  byId('current-title').textContent = current
+    ? 'Крок ' + position + ' · ' + actors[current.from] + ' → ' + actors[current.to] + ' · ' + current.type
+    : 'Початковий стан';
+  byId('current-result').textContent = current ? current.explanation :
+    initialMessage();
+
+  let action = 'Крок';
+  const upcoming = events[position];
+  if (isCoAP && upcoming?.type === 'CON GET') {
+    action = upcoming.from === 'app' ? 'Отримати температуру' : 'Запит сервера';
+  }
+  const archiveAction = collectionMode() === 'poll' ? 'Запит сервера' : 'Передати на сервер';
+  if (isCoAP && upcoming?.type === 'CON POST') action = archiveAction;
+  if (isCoAP && position === 0) action = 'Отримати температуру';
+  byId('archive-first').hidden = !isCoAP || position !== 0 || collectionMode() === 'off';
+  byId('archive-first').textContent = archiveAction;
+  byId('next-label').textContent = action;
+  byId('next').disabled = position === events.length;
+  byId('back').disabled = byId('reset').disabled = position === 0;
+  renderDiagram(history, current);
+  renderJournal(history);
+}
+
+function initialMessage() {
+  if (isCoAP) {
+    if (collectionMode() !== 'off') return 'Почніть із запиту застосунку або зі збору даних на сервері. Обидві гілки використовують показ датчика.';
+    return 'Датчик надає ресурс /temperature. Натисніть «Отримати температуру», щоб застосунок надіслав GET.';
+  }
+  if (isDDS) {
+    return selected('reliability') === 'RELIABLE'
+      ? 'Обидва читачі сумісні з DataWriter. Натисніть «Крок», щоб записати зразок температури.'
+      : 'З DataWriter сумісна лише панель. Натисніть «Крок», щоб записати зразок температури.';
+  }
+  if (!isSensorNetwork) return 'Датчик виміряв ' + byId('sensor-reading').textContent + '. Натисніть «Крок», щоб передати показ брокеру.';
+  return selected('sample') === 'first'
+    ? 'Вузол знає назву теми. Натисніть «Крок», щоб запитати її ідентифікатор у шлюзу.'
+    : 'У цій сесії вузол уже знає TopicId. Натисніть «Крок», щоб передати новий показ шлюзу.';
+}
+
+function restart() {
+  const protocol = selected('protocol');
+  isSensorNetwork = protocol === 'mqtt-sn';
+  isDDS = protocol === 'dds';
+  isCoAP = protocol === 'coap';
+  actors.sensor = isSensorNetwork ? 'Сенсорний вузол' : 'Датчик';
+  actors.server = isCoAP ? 'Сервер збору даних' : 'Сервер моніторингу';
+  byId('server-name').textContent = isCoAP ? actors.server : 'Сервер';
+  byId('archive-title').textContent = actors.server;
+  byId('sensor-name').textContent = actors.sensor;
+  byId('sensor-role').textContent = isDDS ? 'Джерело показу' : 'Видавець';
+  byId('app-role').textContent = isDDS ? 'DataReader панелі' : 'Підписник';
+  byId('server-role').textContent = isDDS ? 'DataReader архіву' : 'Архів вимірювань';
+  byId('topic-caption').textContent = isDDS ? ddsTopic : topic;
+  if (isCoAP) {
+    byId('sensor-role').textContent = collectionMode() === 'push' ? 'GET · сервер / POST · клієнт' : 'Сервер CoAP';
+    byId('app-role').textContent = 'Клієнт CoAP';
+    byId('server-role').textContent = collectionMode() === 'push' ? 'Сервер CoAP · архів' : 'Клієнт CoAP · архів';
+    byId('topic-caption').textContent = collectionMode() === 'push' ? 'GET /temperature · POST /measurements' : 'GET ' + temperaturePath;
+  }
+  byId('event-column').textContent = isDDS ? 'Операція / зразок' : 'Повідомлення';
+  byId('empty').textContent = isDDS ? 'Натисніть «Крок», щоб записати перший зразок.' : 'Натисніть «Крок», щоб побачити перше повідомлення.';
+  if (isCoAP) byId('empty').textContent = 'Після першого передавання в журналі з’явиться запит CoAP.';
+  byId('server-option').hidden = isDDS || isCoAP;
+  document.querySelectorAll('[data-module]').forEach(el => {
+    el.toggleAttribute('hidden', el.dataset.module !== protocol);
+  });
+  const introductions = {
+    coap:'Простежте два незалежні обміни: отримання температури застосунком і передавання показу до архіву.',
+    mqtt:'Простежте, як брокер передає показ із теплиці застосунку агронома й серверу моніторингу.',
+    'mqtt-sn':'Простежте, як шлюз перетворює публікацію сенсорного вузла на MQTT-повідомлення для брокера.',
+    dds:'Порівняйте вимоги двох читачів і простежте, хто отримає зразок температури від DataWriter.'
+  };
+  byId('hero-copy').textContent = introductions[protocol];
+  byId('help-title').textContent = 'Довідка про сценарій ' + (isCoAP ? 'CoAP' : protocol.toUpperCase());
+  const range = byId('sensor-range');
+  const payload = range.valueAsNumber.toFixed(1);
+  const label = formatCelsius(payload) + ' °C';
+  range.setAttribute('aria-valuetext', label);
+  byId('sensor-reading').textContent = label;
+  byId('cooler').disabled = range.valueAsNumber <= Number(range.min);
+  byId('warmer').disabled = range.valueAsNumber >= Number(range.max);
+  if (isCoAP) {
+    events = makeCoAPScenario(payload);
+  } else if (isDDS) {
+    events = makeDDSScenario(payload, selected('reliability'));
+  } else {
+    const pubQoS = isSensorNetwork ? 0 : Number(selected('publication'));
+    const subQoS = isSensorNetwork ? 0 : Number(selected('subscription'));
+    events = makeScenario(pubQoS, subQoS, payload, byId('include-server').checked, selected('sample') === 'first');
+  }
+  position = 0;
+  render();
+}
+function startCoAP(archiveFirst) {
+  events = makeCoAPScenario(byId('sensor-range').valueAsNumber.toFixed(1), archiveFirst);
+  position = 1;
+  render();
+}
+byId('archive-first').addEventListener('click', () => startCoAP(true));
+byId('next').addEventListener('click', () => {
+  if (isCoAP && position === 0) return startCoAP(false);
+  if (position < events.length) position++;
+  render();
+});
+byId('back').addEventListener('click', () => {
+  if (position > 0) position--;
+  render();
+});
+byId('reset').addEventListener('click', restart);
+byId('sensor-range').addEventListener('input', restart);
+byId('cooler').addEventListener('click', () => { byId('sensor-range').stepDown(); restart(); });
+byId('warmer').addEventListener('click', () => { byId('sensor-range').stepUp(); restart(); });
+for (const input of document.querySelectorAll('input[type=radio], #include-server, #collection-mode')) {
+  input.addEventListener('change', restart);
+}
+byId('ref-link').addEventListener('click', () => { byId('reference').open = true; });
+function showDefaultProtocol() {
+  document.querySelector('input[name="protocol"][value="mqtt"]').checked = true;
+  restart();
+}
+showDefaultProtocol();
+window.addEventListener('pageshow', showDefaultProtocol);
+new ResizeObserver(() => renderDiagram(events.slice(0, position), events[position - 1])).observe(byId('track'));
+</script>
+</body>
+</html>
